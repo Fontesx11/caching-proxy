@@ -2,6 +2,8 @@ import * as http from "http";
 
 const cache = {}
 
+const HEADERS_IGNORADOS = ["content-encoding", "content-length", "transfer-encoding", "connection", "keep-alive", "x-cache"]
+
 export function startServer({ port, origin }){
 
     const URL_DOMINIO = origin
@@ -16,8 +18,8 @@ export function startServer({ port, origin }){
         }
 
         try{
-            const {response, status, cacheStatus} = await loadData(url)
-            res.writeHead(status, {"X-Cache": cacheStatus})
+            const {response, status, headers, cacheStatus} = await loadData(url)
+            res.writeHead(status, {...headers, "X-Cache": cacheStatus})
             
             res.end(response)
         } catch(err){
@@ -35,12 +37,21 @@ export function startServer({ port, origin }){
 
         const res = await fetch(url)
 
+        const headers = Object.fromEntries(res.headers)
+        for (const nome of HEADERS_IGNORADOS) delete headers[nome]
+
+        const cookies = res.headers.getSetCookie()
+        delete headers["set-cookie"]
+
         const data = {
             response: await res.text(), 
-            status: res.status
+            status: res.status,
+            headers
         }
 
         cache[url] = data
+
+        if(cookies.length) return {...data, headers: {...headers, "set-cookie": cookies}, cacheStatus:"MISS"}
         return {...data, cacheStatus:"MISS"}
     }
 
