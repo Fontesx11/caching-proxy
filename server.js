@@ -44,7 +44,7 @@ export function startServer({ port, origin }){
         delete headers["set-cookie"]
 
         const data = {
-            response: await res.text(), 
+            response: Buffer.from(await res.arrayBuffer()), 
             status: res.status,
             headers
         }
